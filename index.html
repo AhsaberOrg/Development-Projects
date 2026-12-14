@@ -51,8 +51,9 @@
         ::-webkit-scrollbar-thumb { background: #40916c; border-radius: 4px; }
         @media print {
             body * { visibility: hidden; }
-            #printableModal, #printableModal * { visibility: visible; }
-            #printableModal { position: absolute; left: 0; top: 0; width: 100%; }
+            #modalContainer, #modalContainer * { visibility: visible; }
+            #modalContainer { position: absolute; left: 0; top: 0; width: 100%; max-width: none; max-height: none; overflow: visible; box-shadow: none; }
+            #printableModal { overflow: visible; }
             .no-print { display: none !important; }
         }
     </style>
@@ -84,7 +85,7 @@
             <!-- Stats Banner -->
             <div class="grid grid-cols-2 md:grid-cols-4 gap-4 mt-8 pt-6 border-t border-white/10">
                 <div class="bg-white/15 backdrop-blur-md rounded-xl p-4 text-center border border-white/10">
-                    <div class="text-brand-gold font-extrabold text-2xl sm:text-3xl" id="stat-total-programs">63</div>
+                    <div class="text-brand-gold font-extrabold text-2xl sm:text-3xl" id="stat-total-programs">68</div>
                     <div class="text-xs sm:text-sm text-gray-200 mt-1">إجمالي البرامج والتصاميم</div>
                 </div>
                 <div class="bg-white/15 backdrop-blur-md rounded-xl p-4 text-center border border-white/10">
@@ -96,7 +97,7 @@
                     <div class="text-xs sm:text-sm text-gray-200 mt-1">المستهدفين المتوقعين</div>
                 </div>
                 <div class="bg-white/15 backdrop-blur-md rounded-xl p-4 text-center border border-white/10">
-                    <div class="text-white font-extrabold text-2xl sm:text-3xl" id="stat-filtered-count">63</div>
+                    <div class="text-white font-extrabold text-2xl sm:text-3xl" id="stat-filtered-count">68</div>
                     <div class="text-xs sm:text-sm text-gray-200 mt-1">النتائج المعروضة</div>
                 </div>
             </div>
@@ -155,6 +156,7 @@
                         <option value="الأسرة">الأسرة</option>
                         <option value="الأبناء">الأبناء</option>
                         <option value="عائل الأسرة">عائل الأسرة</option>
+                        <option value="الداعمين والمتطوعين">الداعمين والمتطوعين</option>
                     </select>
                 </div>
 
@@ -199,7 +201,7 @@
                     </div>
                     <h3 id="modalTitle" class="text-2xl sm:text-3xl font-extrabold font-tajawal text-white leading-snug"></h3>
                 </div>
-                <button onclick="closeModal()" class="w-10 h-10 rounded-full bg-white/10 hover:bg-white/20 flex items-center justify-center text-white transition text-lg shrink-0 cursor-pointer">
+                <button onclick="closeModal()" class="no-print w-10 h-10 rounded-full bg-white/10 hover:bg-white/20 flex items-center justify-center text-white transition text-lg shrink-0 cursor-pointer">
                     <i class="fa-solid fa-xmark"></i>
                 </button>
             </div>
@@ -233,7 +235,14 @@
                     <h4 class="text-lg font-bold text-brand-dark mb-2 flex items-center gap-2 border-r-4 border-brand-gold pr-3">
                         <i class="fa-solid fa-align-right text-brand-primary"></i> <span>الوصف التفصيلي للبرنامج</span>
                     </h4>
-                    <p id="modalDescription" class="text-gray-700 leading-relaxed text-sm sm:text-base font-medium pr-4 bg-white p-4 rounded-xl shadow-sm border border-gray-100"></p>
+                    <p id="modalDescription" class="whitespace-pre-line text-gray-700 leading-relaxed text-sm sm:text-base font-medium pr-4 bg-white p-4 rounded-xl shadow-sm border border-gray-100"></p>
+                </div>
+
+                <div id="modalGoalWrap">
+                    <h4 class="text-lg font-bold text-brand-dark mb-2 flex items-center gap-2 border-r-4 border-brand-gold pr-3">
+                        <i class="fa-solid fa-flag text-brand-primary"></i> <span>الهدف العام</span>
+                    </h4>
+                    <p id="modalGoal" class="text-gray-700 leading-relaxed text-sm sm:text-base font-medium pr-4 bg-white p-4 rounded-xl shadow-sm border border-gray-100"></p>
                 </div>
 
                 <div>
@@ -279,11 +288,46 @@
         </div>
     </div>
 
-    <!-- تحميل ملف الـ 63 برنامج -->
+    <!-- تحميل بيانات البرامج (مولَّدة من مجمع بطاقات المشاريع) -->
     <script src="projects.js"></script>
 
     <script>
         let filteredPrograms = [];
+
+        // يحوّل الحقل إلى قائمة سواء كان مصفوفة أو نصًا مفصولًا بأسطر
+        function toList(v) {
+            if (Array.isArray(v)) return v.filter(x => String(x).trim());
+            if (!v) return [];
+            return String(v).split(/\n+/).map(x => x.trim()).filter(Boolean);
+        }
+
+        function escapeHtml(s) {
+            return String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+        }
+
+        // توحيد الحروف العربية للبحث (الهمزات، التاء المربوطة، الألف المقصورة، التشكيل)
+        function normalizeAr(s) {
+            return String(s || '').toLowerCase()
+                .replace(/[\u064B-\u0652\u0640]/g, '')
+                .replace(/[أإآ]/g, 'ا').replace(/ة/g, 'ه').replace(/ى/g, 'ي');
+        }
+
+        function fillList(containerId, items, tag, iconClass, itemClass) {
+            const box = document.getElementById(containerId);
+            box.innerHTML = '';
+            const list = toList(items);
+            if (!list.length) { box.textContent = '-'; return; }
+            list.forEach(text => {
+                const el = document.createElement(tag);
+                el.className = itemClass;
+                const icon = document.createElement('i');
+                icon.className = iconClass;
+                const span = document.createElement('span');
+                span.textContent = text;
+                el.append(icon, ' ', span);
+                box.appendChild(el);
+            });
+        }
 
         function renderPrograms(data) {
             const grid = document.getElementById('programsGrid');
@@ -312,19 +356,19 @@
                     <div>
                         <div class="flex items-center justify-between gap-2 mb-3">
                             <span class="text-xs font-bold px-3 py-1 rounded-full ${item.badgeColor || 'bg-emerald-100 text-emerald-800'} border border-gray-200/50">
-                                ${item.category}
+                                ${escapeHtml(item.category)}
                             </span>
                             <span class="text-xs font-semibold text-gray-500 bg-gray-100 px-2.5 py-1 rounded-md">
-                                <i class="fa-solid fa-user-group text-brand-primary text-xs ml-1"></i> ${item.target}
+                                <i class="fa-solid fa-user-group text-brand-primary text-xs ml-1"></i> ${escapeHtml(item.target)}
                             </span>
                         </div>
                         
                         <h3 class="text-xl font-bold text-brand-dark font-tajawal group-hover:text-brand-primary transition mb-2">
-                            ${item.title}
+                            ${escapeHtml(item.title)}
                         </h3>
                         
                         <p class="text-gray-600 text-xs sm:text-sm line-clamp-3 mb-4 leading-relaxed font-medium">
-                            ${item.description}
+                            ${escapeHtml(item.brief || item.description)}
                         </p>
                     </div>
 
@@ -344,29 +388,19 @@
         }
 
         function applyFilters() {
-            const searchVal = document.getElementById('searchInput').value.trim().toLowerCase();
+            const searchVal = normalizeAr(document.getElementById('searchInput').value.trim());
             const initVal = document.getElementById('initiativeFilter').value;
             const targetVal = document.getElementById('targetFilter').value;
 
             filteredPrograms = programsData.filter(p => {
-                // تحويل مصفوفة المبررات إلى نص للبحث فيها بأمان
-                const reasonsText = Array.isArray(p.reasons) ? p.reasons.join(' ').toLowerCase() : (p.reasons || '').toLowerCase();
-                
-                const matchesSearch = p.title.toLowerCase().includes(searchVal) || 
-                                      p.description.toLowerCase().includes(searchVal) ||
-                                      p.category.toLowerCase().includes(searchVal) ||
-                                      reasonsText.includes(searchVal);
-                
+                const haystack = normalizeAr([
+                    p.title, p.category, p.target, p.brief, p.description, p.goal,
+                    ...toList(p.reasons), ...toList(p.objectives), ...toList(p.kpis), ...toList(p.outputs)
+                ].join(' '));
+
+                const matchesSearch = !searchVal || haystack.includes(searchVal);
                 const matchesInitiative = (initVal === 'ALL') || (p.category === initVal);
-                
-                let matchesTarget = true;
-                if (targetVal !== 'ALL') {
-                    if (targetVal === 'الأسرة') {
-                        matchesTarget = (p.target === 'الأسرة');
-                    } else {
-                        matchesTarget = (p.target.includes(targetVal));
-                    }
-                }
+                const matchesTarget = (targetVal === 'ALL') || (p.target === targetVal);
 
                 return matchesSearch && matchesInitiative && matchesTarget;
             });
@@ -391,47 +425,16 @@
             document.getElementById('modalCategoryDetail').innerText = program.category;
             document.getElementById('modalTargetDetail').innerText = program.target;
             
-            document.getElementById('modalDescription').innerText = program.description || '-';
-            
-            const reasonsDiv = document.getElementById('modalReasons');
-            reasonsDiv.innerHTML = '';
-            if (Array.isArray(program.reasons)) {
-                program.reasons.forEach(r => {
-                    const p = document.createElement('p');
-                    p.className = "flex items-start gap-2";
-                    p.innerHTML = `<i class="fa-solid fa-circle text-brand-gold mt-1.5 text-[8px]"></i> <span>${r}</span>`;
-                    reasonsDiv.appendChild(p);
-                });
-            } else {
-                reasonsDiv.innerText = program.reasons || '-';
-            }
+            document.getElementById('modalDescription').textContent = program.description || program.brief || '-';
 
-            const objList = document.getElementById('modalObjectives');
-            objList.innerHTML = '';
-            (program.objectives || []).forEach(obj => {
-                const li = document.createElement('li');
-                li.className = "flex items-start gap-2";
-                li.innerHTML = `<i class="fa-solid fa-check text-brand-emerald mt-1 text-xs"></i> <span>${obj}</span>`;
-                objList.appendChild(li);
-            });
+            const goalWrap = document.getElementById('modalGoalWrap');
+            document.getElementById('modalGoal').textContent = program.goal || '';
+            goalWrap.classList.toggle('hidden', !program.goal);
 
-            const kpiList = document.getElementById('modalKPIs');
-            kpiList.innerHTML = '';
-            (program.kpis || []).forEach(kpi => {
-                const li = document.createElement('li');
-                li.className = "flex items-start gap-2";
-                li.innerHTML = `<i class="fa-solid fa-chart-simple text-brand-gold mt-1 text-xs"></i> <span>${kpi}</span>`;
-                kpiList.appendChild(li);
-            });
-
-            const outputsContainer = document.getElementById('modalOutputs');
-            outputsContainer.innerHTML = '';
-            (program.outputs || []).forEach(out => {
-                const div = document.createElement('div');
-                div.className = "bg-white p-3 rounded-xl border border-brand-gold/20 flex items-center gap-2.5 shadow-sm";
-                div.innerHTML = `<i class="fa-solid fa-star text-brand-gold text-sm"></i> <span>${out}</span>`;
-                outputsContainer.appendChild(div);
-            });
+            fillList('modalReasons', program.reasons, 'p', 'fa-solid fa-circle text-brand-gold mt-1.5 text-[8px]', 'flex items-start gap-2');
+            fillList('modalObjectives', program.objectives, 'li', 'fa-solid fa-check text-brand-emerald mt-1 text-xs', 'flex items-start gap-2');
+            fillList('modalKPIs', program.kpis, 'li', 'fa-solid fa-chart-simple text-brand-gold mt-1 text-xs', 'flex items-start gap-2');
+            fillList('modalOutputs', program.outputs, 'div', 'fa-solid fa-star text-brand-gold text-sm', 'bg-white p-3 rounded-xl border border-brand-gold/20 flex items-center gap-2.5 shadow-sm');
 
             const modal = document.getElementById('programModal');
             const container = document.getElementById('modalContainer');
@@ -461,6 +464,9 @@
             }
             document.getElementById('programModal').addEventListener('click', function(e) {
                 if (e.target === this) closeModal();
+            });
+            document.addEventListener('keydown', e => {
+                if (e.key === 'Escape' && !document.getElementById('programModal').classList.contains('hidden')) closeModal();
             });
         };
     </script>
