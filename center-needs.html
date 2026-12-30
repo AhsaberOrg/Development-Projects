@@ -55,7 +55,7 @@
         <section class="bg-white rounded-3xl shadow-xl p-6 sm:p-8 mb-12 border-2 border-brand-primary/30">
             <div class="text-center max-w-2xl mx-auto mb-6">
                 <h2 class="text-2xl sm:text-3xl font-bold text-brand-dark font-tajawal">اختر مركزك التنموي</h2>
-                <p class="text-gray-500 text-sm mt-1">استعرض نتائج الاستبيان والأولويات والبرامج العشرة المخصصة:</p>
+                <p class="text-gray-500 text-sm mt-1">استعرض نتائج الاستبيان والأولويات وأبرز البرامج المخصصة:</p>
             </div>
 
             <!-- القائمة المنسدلة -->
@@ -84,7 +84,7 @@
 
                 <div class="lg:col-span-5 bg-white rounded-2xl p-6 border border-gray-100 shadow-sm flex flex-col items-center justify-center">
                     <h3 class="font-bold text-brand-dark text-sm font-tajawal mb-3 text-center">
-                        <i class="fa-solid fa-chart-pie text-brand-gold ml-1"></i> التنوع الاستراتيجي للبرامج الـ 10
+                        <i class="fa-solid fa-chart-pie text-brand-gold ml-1"></i> التنوع الاستراتيجي للبرامج
                     </h3>
                     <div class="relative w-full h-64">
                         <canvas id="pathChart"></canvas>
@@ -92,11 +92,11 @@
                 </div>
             </div>
 
-            <!-- جدول البرامج العشرة -->
+            <!-- جدول البرامج -->
             <div class="mt-8">
                 <h3 class="font-bold text-brand-dark text-lg font-tajawal mb-4 flex items-center gap-2">
                     <i class="fa-solid fa-list-check text-brand-primary"></i>
-                    <span>أبرز 10 برامج مخصصة للمركز</span>
+                    <span>أبرز البرامج المخصصة للمركز</span>
                 </h3>
                 <div class="overflow-x-auto rounded-2xl border border-gray-200 shadow-sm">
                     <table class="w-full text-right border-collapse bg-white">
@@ -233,7 +233,6 @@
             "programs": [
               { "name": "برنامج التطوع المهاري", "path": "النمو والتميز", "pathClass": "bg-emerald-100 text-emerald-900", "target": "الأسرة", "reason": "يدعم احتياجات المستفيدين غير المباشرة." },
               { "name": "جسر المهنة الأولى", "path": "بناء القدرات", "pathClass": "bg-amber-100 text-amber-900", "target": "الأبناء", "reason": "يدعم احتياجات المستفيدين غير المباشرة." },
-              { "name": "برنامج مختبر الجودة والتحسين", "path": "النمو والتميز", "pathClass": "bg-emerald-100 text-emerald-900", "target": "الأسرة", "reason": "يدعم احتياجات المستفيدين غير المباشرة." },
               { "name": "برنامج توازن للصحة النفسية", "path": "جودة الحياة", "pathClass": "bg-blue-100 text-blue-900", "target": "الأسرة", "reason": "يدعم احتياجات المستفيدين غير المباشرة." },
               { "name": "منصة منتج حساوي", "path": "الابتكار والريادة", "pathClass": "bg-purple-100 text-purple-900", "target": "الأسرة", "reason": "يدعم احتياجات المستفيدين غير المباشرة." },
               { "name": "برنامج التغليف الذكي", "path": "الابتكار والريادة", "pathClass": "bg-purple-100 text-purple-900", "target": "الأسرة", "reason": "يدعم احتياجات المستفيدين غير المباشرة." },
@@ -444,7 +443,7 @@
             if (!center) return;
 
             document.getElementById('sampleCountBadge').innerText = `حجم العينة: ${center.count} ${(center.count % 100) >= 3 && (center.count % 100) <= 10 ? 'مستفيدين' : 'مستفيدًا'}`;
-            document.getElementById('centerDescription').textContent = `تم تحليل إجابات مستفيدي ${center.name} لاستخراج الأولويات التنموية وربطها بالبرامج العشرة المناسبة.`;
+            document.getElementById('centerDescription').textContent = `تم تحليل إجابات مستفيدي ${center.name} لاستخراج الأولويات التنموية وربطها بالبرامج المناسبة.`;
 
             const needsList = document.getElementById('centerNeedsList');
             needsList.innerHTML = '';
